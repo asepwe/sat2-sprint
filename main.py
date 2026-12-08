@@ -170,7 +170,7 @@ def solve_instance(toks, pos, n, m):
 def main():
     # The grader mounts the case at /input (INPUT_DIR names it where the
     # mount lives elsewhere) and collects answers from /output.
-    in_dir = os.environ.get('INPUT_DIR', '/input')
+    in_dir = os.environ.get('MAKEFUN_INPUT_DIR', '/input')
     out_dir = os.environ.get('MAKEFUN_OUTPUT_DIR', '/output')
     inp = None
     for name in os.listdir(in_dir):
