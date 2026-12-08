@@ -15,6 +15,61 @@ SEEN = [0] * 4000
 STAMP = [0]
 
 
+def tarjan(adj, N):
+    """Iterative Tarjan SCC, used only if propagation work runs long.
+
+    Propagation closures can revisit edges on adversarial implication
+    shapes; this exact fallback bounds the worst case at O(V + E). An SCC
+    holding both a literal and its negation proves UNSAT on the spot.
+    """
+    index = [-1] * N
+    low = [0] * N
+    onstk = bytearray(N)
+    comp = [-1] * N
+    stk = []
+    cnt = 0
+    cid = 0
+    for s in range(N):
+        if index[s] >= 0 or adj[s] is None:
+            continue
+        work = [(s, 0)]
+        index[s] = low[s] = cnt
+        cnt += 1
+        stk.append(s)
+        onstk[s] = 1
+        while work:
+            v, i = work[-1]
+            nbrs = adj[v]
+            if nbrs is not None and i < len(nbrs):
+                work[-1] = (v, i + 1)
+                w = nbrs[i]
+                if index[w] < 0:
+                    index[w] = low[w] = cnt
+                    cnt += 1
+                    stk.append(w)
+                    onstk[w] = 1
+                    work.append((w, 0))
+                elif onstk[w] and index[w] < low[v]:
+                    low[v] = index[w]
+            else:
+                work.pop()
+                if work:
+                    p = work[-1][0]
+                    if low[v] < low[p]:
+                        low[p] = low[v]
+                if low[v] == index[v]:
+                    while True:
+                        w = stk.pop()
+                        onstk[w] = 0
+                        comp[w] = cid
+                        if comp[w ^ 1] == cid:
+                            return 'UNSAT'
+                        if w == v:
+                            break
+                    cid += 1
+    return 'SAT'
+
+
 def solve_instance(toks, pos, n, m):
     """Decide one 2-SAT instance with Even-Itai-Shamir propagation.
 
@@ -28,6 +83,9 @@ def solve_instance(toks, pos, n, m):
     adj = [None] * N
     nodes = list(map(TM_GET, toks[pos:pos + 2 * m]))
     pos += 2 * m
+    if m == 1:
+        # A single clause is always satisfiable.
+        return 'SAT', pos
     for ia, ib in zip(nodes[0::2], nodes[1::2]):
         na = ia ^ 1
         nb = ib ^ 1
@@ -44,6 +102,8 @@ def solve_instance(toks, pos, n, m):
     is_true = bytearray(N)
     seen = SEEN
     stamp = STAMP[0]
+    work = 0
+    budget = 8 * m + 4 * N + 64
     stack = []
     reached = []
     sappend = stack.append
@@ -71,6 +131,7 @@ def solve_instance(toks, pos, n, m):
             nbrs = adj[x]
             if nbrs is None:
                 continue
+            work += len(nbrs)
             for y in nbrs:
                 if seen[y] != stamp:
                     seen[y] = stamp
@@ -92,12 +153,16 @@ def solve_instance(toks, pos, n, m):
                 nbrs = adj[x]
                 if nbrs is None:
                     continue
+                work += len(nbrs)
                 for y in nbrs:
                     if seen[y] != stamp:
                         seen[y] = stamp
                         sappend(y)
         for x in reached:
             is_true[x] = 1
+        if work > budget:
+            STAMP[0] = stamp
+            return tarjan(adj, N), pos
     STAMP[0] = stamp
     return 'SAT', pos
 
