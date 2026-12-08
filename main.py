@@ -168,12 +168,16 @@ def solve_instance(toks, pos, n, m):
 
 
 def main():
+    # The grader mounts the case at /input (INPUT_DIR names it where the
+    # mount lives elsewhere) and collects answers from /output.
+    in_dir = os.environ.get('INPUT_DIR', '/input')
+    out_dir = os.environ.get('MAKEFUN_OUTPUT_DIR', '/output')
     inp = None
-    for name in os.listdir('/input'):
+    for name in os.listdir(in_dir):
         if name.endswith('.in'):
             inp = name
             break
-    with open('/input/' + inp, 'rb') as f:
+    with open(in_dir + '/' + inp, 'rb') as f:
         data = f.read()
     toks = data.split()
     T = int(toks[0])
@@ -185,8 +189,8 @@ def main():
         pos += 2
         ans, pos = solve_instance(toks, pos, n, m)
         out.append(ans)
-    os.makedirs('/output', exist_ok=True)
-    with open('/output/' + inp[:-3] + '.out', 'w') as f:
+    os.makedirs(out_dir, exist_ok=True)
+    with open(out_dir + '/' + inp[:-3] + '.out', 'w') as f:
         f.write('\n'.join(out) + '\n')
 
 
